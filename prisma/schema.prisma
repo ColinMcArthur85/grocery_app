@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+model Item {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String        @unique
+  category     Category
+  unit         Unit
+  created_at   DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime      @updatedAt @db.Timestamptz(6)
+  pantryEntry  PantryEntry?
+
+  @@index([category], name: "items_category_idx")
+  @@index([name], name: "items_name_idx")
+  @@map("items")
+}
+
+model PantryEntry {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  item_id       String   @unique @db.Uuid
+  item          Item     @relation(fields: [item_id], references: [id], onDelete: Cascade)
+  current_stock Int      @default(0)
+  threshold     Int      @default(1)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("pantry_entries")
+}
+
+enum Category {
+  PRODUCE
+  DAIRY_AND_EGGS
+  MEAT_AND_DELI
+  BAKERY_AND_BREAD
+  PANTRY_DRY_GOODS
+  CONDIMENTS_AND_SAUCES
+  SNACKS_AND_CRACKERS
+  FROZEN_FOODS
+  BEVERAGES
+  CLEANING_AND_HOUSEHOLD
+  PERSONAL_CARE
+}
+
+enum Unit {
+  EACH
+  BAG
+  BOX
+  BOTTLE
+  CAN
+  CARTON
+  JAR
+  PACK
+  ROLL
+  LOAF
+}
