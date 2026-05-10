@@ -62,6 +62,8 @@ export default function ItemManagementPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [addingToPantryId, setAddingToPantryId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [activeCategory, setActiveCategory] = useState<Category | null>(null)
 
   async function fetchItems() {
     const res = await fetch('/api/items')
@@ -185,8 +187,43 @@ export default function ItemManagementPage() {
       )}
 
       {!loading && items.length > 0 && (
+        <div className="filter-bar">
+          <input
+            className="filter-search"
+            type="search"
+            placeholder="Search items…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+          <div className="filter-chips">
+            <button
+              className={`filter-chip${activeCategory === null ? ' filter-chip--active' : ''}`}
+              onClick={() => setActiveCategory(null)}
+            >
+              All
+            </button>
+            {(Object.keys(CATEGORY_META) as Category[]).map(cat => (
+              <button
+                key={cat}
+                className={`filter-chip${activeCategory === cat ? ' filter-chip--active' : ''}`}
+                onClick={() => setActiveCategory(prev => prev === cat ? null : cat)}
+              >
+                {CATEGORY_META[cat].label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!loading && items.length > 0 && (() => {
+        const filtered = items.filter(item => {
+          const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase())
+          const matchesCategory = activeCategory === null || item.category === activeCategory
+          return matchesSearch && matchesCategory
+        })
+        return (
         <ul className="item-list">
-          {items.map(item => {
+          {filtered.map(item => {
             const meta = CATEGORY_META[item.category]
             const inPantry = item.pantryEntry !== null
             return (
@@ -199,9 +236,6 @@ export default function ItemManagementPage() {
                       {meta.label} · {UNIT_LABELS[item.unit]}
                     </span>
                   </span>
-                  {inPantry && (
-                    <span className="item-card__pantry-badge">In Pantry</span>
-                  )}
                 </button>
 
                 {!inPantry && (
@@ -248,7 +282,8 @@ export default function ItemManagementPage() {
             )
           })}
         </ul>
-      )}
+        )
+      })()}
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom">

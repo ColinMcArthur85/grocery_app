@@ -29,6 +29,7 @@ export default function PantryPage() {
   const [loading, setLoading] = useState(true)
   // Track which entry is currently being updated to disable buttons during the request
   const [updatingId, setUpdatingId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
 
   async function fetchEntries() {
     const res = await fetch('/api/pantry')
@@ -111,8 +112,24 @@ export default function PantryPage() {
       )}
 
       {!loading && entries.length > 0 && (
+        <div className="filter-bar">
+          <input
+            className="filter-search"
+            type="search"
+            placeholder="Search pantry…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+        </div>
+      )}
+
+      {!loading && entries.length > 0 && (() => {
+        const filtered = entries.filter(e =>
+          e.item.name.toLowerCase().includes(search.toLowerCase())
+        )
+        return (
         <ul className="item-list">
-          {entries.map(entry => {
+          {filtered.map(entry => {
             const isLow = entry.current_stock < entry.threshold
             return (
               <li key={entry.id} className="pantry-row">
@@ -168,7 +185,8 @@ export default function PantryPage() {
             )
           })}
         </ul>
-      )}
+        )
+      })()}
     </main>
   )
 }

@@ -23,6 +23,7 @@ interface ShopItem {
 export default function ShopPage() {
   const [items, setItems] = useState<ShopItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
 
   async function fetchShopList() {
     const res = await fetch('/api/shop')
@@ -55,8 +56,24 @@ export default function ShopPage() {
       )}
 
       {!loading && items.length > 0 && (
+        <div className="filter-bar">
+          <input
+            className="filter-search"
+            type="search"
+            placeholder="Search shop list…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+        </div>
+      )}
+
+      {!loading && items.length > 0 && (() => {
+        const filtered = items.filter(item =>
+          item.name.toLowerCase().includes(search.toLowerCase())
+        )
+        return (
         <ul className="item-list">
-          {items.map(item => (
+          {filtered.map(item => (
             <li key={item.id} className="item-card">
               <div className="item-card__body" style={{ cursor: 'default' }}>
                 <span className="item-card__info">
@@ -72,7 +89,8 @@ export default function ShopPage() {
             </li>
           ))}
         </ul>
-      )}
+        )
+      })()}
     </main>
   )
 }
