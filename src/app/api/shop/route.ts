@@ -19,6 +19,7 @@ export async function GET() {
         id: e.id,
         item_id: e.item_id,
         name: e.item.name,
+        category: e.item.category,
         unit: e.item.unit,
         current_stock: e.current_stock,
         threshold: e.threshold,

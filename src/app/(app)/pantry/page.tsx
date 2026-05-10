@@ -4,8 +4,27 @@ import { useEffect, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
+type Category =
+  | 'PRODUCE' | 'DAIRY_AND_EGGS' | 'MEAT_AND_DELI' | 'BAKERY_AND_BREAD'
+  | 'PANTRY_DRY_GOODS' | 'CONDIMENTS_AND_SAUCES' | 'SNACKS_AND_CRACKERS'
+  | 'FROZEN_FOODS' | 'BEVERAGES' | 'CLEANING_AND_HOUSEHOLD' | 'PERSONAL_CARE'
+
 type Unit =
   | 'EACH' | 'BAG' | 'BOX' | 'BOTTLE' | 'CAN' | 'CARTON' | 'JAR' | 'PACK' | 'ROLL' | 'LOAF'
+
+const CATEGORY_META: Record<Category, { label: string }> = {
+  PRODUCE:               { label: 'Produce' },
+  DAIRY_AND_EGGS:        { label: 'Dairy & Eggs' },
+  MEAT_AND_DELI:         { label: 'Meat & Deli' },
+  BAKERY_AND_BREAD:      { label: 'Bakery & Bread' },
+  PANTRY_DRY_GOODS:      { label: 'Pantry / Dry Goods' },
+  CONDIMENTS_AND_SAUCES: { label: 'Condiments & Sauces' },
+  SNACKS_AND_CRACKERS:   { label: 'Snacks & Crackers' },
+  FROZEN_FOODS:          { label: 'Frozen Foods' },
+  BEVERAGES:             { label: 'Beverages' },
+  CLEANING_AND_HOUSEHOLD:{ label: 'Cleaning & Household' },
+  PERSONAL_CARE:         { label: 'Personal Care' },
+}
 
 const UNIT_LABELS: Record<Unit, string> = {
   EACH: 'Each', BAG: 'Bag', BOX: 'Box', BOTTLE: 'Bottle', CAN: 'Can',
@@ -21,6 +40,7 @@ interface PantryEntry {
     id: string
     name: string
     unit: Unit
+    category: Category
   }
 }
 
@@ -30,6 +50,7 @@ export default function PantryPage() {
   // Track which entry is currently being updated to disable buttons during the request
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [activeCategory, setActiveCategory] = useState<Category | null>(null)
 
   async function fetchEntries() {
     const res = await fetch('/api/pantry')
@@ -120,13 +141,32 @@ export default function PantryPage() {
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
+          <div className="filter-chips">
+            <button
+              className={`filter-chip${activeCategory === null ? ' filter-chip--active' : ''}`}
+              onClick={() => setActiveCategory(null)}
+            >
+              All
+            </button>
+            {(Object.keys(CATEGORY_META) as Category[]).map(cat => (
+              <button
+                key={cat}
+                className={`filter-chip${activeCategory === cat ? ' filter-chip--active' : ''}`}
+                onClick={() => setActiveCategory(prev => prev === cat ? null : cat)}
+              >
+                {CATEGORY_META[cat].label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {!loading && entries.length > 0 && (() => {
-        const filtered = entries.filter(e =>
-          e.item.name.toLowerCase().includes(search.toLowerCase())
-        )
+        const filtered = entries.filter(e => {
+          const matchesSearch = e.item.name.toLowerCase().includes(search.toLowerCase())
+          const matchesCategory = activeCategory === null || e.item.category === activeCategory
+          return matchesSearch && matchesCategory
+        })
         return (
         <ul className="item-list">
           {filtered.map(entry => {
